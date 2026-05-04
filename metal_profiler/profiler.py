@@ -539,6 +539,21 @@ def format_report(result: ProfileResult, kernel_name: str = "kernel") -> str:
     lines.append(f"  Instructions:    {result.total_instructions}")
     code_size = result.instructions[-1].offset + 2 if result.instructions else 0
     lines.append(f"  Code size:       {code_size} bytes")
+
+    decode_errors = sum(1 for inst in result.instructions if inst.mnemonic == 'decode_error')
+    unknown_instrs = sum(1 for inst in result.instructions if inst.mnemonic == 'unknown')
+    if decode_errors or unknown_instrs:
+        total = max(result.total_instructions, 1)
+        bad_pct = (decode_errors + unknown_instrs) / total * 100.0
+        lines.append("")
+        lines.append(f"  ── Disassembly Health ──")
+        lines.append(f"  Decode errors:    {decode_errors}")
+        lines.append(f"  Unknown instrs:   {unknown_instrs}")
+        lines.append(f"  Unknown+errors:   {bad_pct:.1f}%")
+        lines.append(
+            "  ⚠ Static analysis is low-confidence until the AGX decoder "
+            "understands these instructions."
+        )
     lines.append("")
 
     # Register / occupancy
