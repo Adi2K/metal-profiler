@@ -21,7 +21,7 @@ import sys
 import os
 import tempfile
 
-from .extract import compile_metal, compile_metallib_file, create_binary_archive, extract_gpu_binary, disassemble
+from .extract import compile_metal, compile_metallib_file, create_binary_archive, extract_gpu_binary_info, disassemble
 from .profiler import parse_disassembly, analyze, format_report
 
 
@@ -35,11 +35,16 @@ def profile_metal_source(source: str, function_name: str,
     archive = create_binary_archive(metallib, [function_name])
 
     print(f"  Extracting native code...", file=sys.stderr)
-    gpu_binary = extract_gpu_binary(archive)
-    print(f"  GPU binary: {len(gpu_binary)} bytes", file=sys.stderr)
+    extracted = extract_gpu_binary_info(archive)
+    gpu_binary = extracted.code
+    print(
+        f"  GPU binary: {len(gpu_binary)} bytes"
+        f" (entry offset {extracted.code_offset}/{extracted.text_size})",
+        file=sys.stderr,
+    )
 
     print(f"  Disassembling...", file=sys.stderr)
-    disasm = disassemble(gpu_binary)
+    disasm = disassemble(gpu_binary, code_offset=extracted.code_offset)
 
     print(f"  Analyzing...", file=sys.stderr)
     instructions = parse_disassembly(disasm)
@@ -105,8 +110,9 @@ def main():
 
         metallib = compile_metallib_file(args.input)
         archive = create_binary_archive(metallib, [args.function])
-        gpu_binary = extract_gpu_binary(archive)
-        disasm = disassemble(gpu_binary)
+        extracted = extract_gpu_binary_info(archive)
+        gpu_binary = extracted.code
+        disasm = disassemble(gpu_binary, code_offset=extracted.code_offset)
 
         if args.disasm_only:
             print(disasm)

@@ -537,7 +537,13 @@ def format_report(result: ProfileResult, kernel_name: str = "kernel") -> str:
 
     # Summary
     lines.append(f"  Instructions:    {result.total_instructions}")
-    code_size = result.instructions[-1].offset + 2 if result.instructions else 0
+    if result.instructions:
+        first_offset = result.instructions[0].offset
+        last = result.instructions[-1]
+        last_size = max(len(last.raw_bytes) // 2, 2)
+        code_size = (last.offset + last_size) - first_offset
+    else:
+        code_size = 0
     lines.append(f"  Code size:       {code_size} bytes")
 
     decode_errors = sum(1 for inst in result.instructions if inst.mnemonic == 'decode_error')
